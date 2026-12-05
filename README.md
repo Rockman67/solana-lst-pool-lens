@@ -2,6 +2,8 @@
 
 A reproducible comparison of liquid-staking pool marks for Solana analysts and treasury researchers. The reserve filter shows when an apparent price discrepancy depends on a single small venue.
 
+[Open the dashboard](https://rockman67.github.io/solana-lst-pool-lens/) · [Watch the 63-second walkthrough](https://youtu.be/Wmvpfvz-br0)
+
 ## Run the demo
 
 Open `index.html` in a browser. The included capture works offline. From this directory, Python 3.10+ rebuilds the same page without dependencies.
