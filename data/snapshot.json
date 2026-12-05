@@ -1,0 +1,249 @@
+{
+  "schema": 1,
+  "provider": "public",
+  "tokens": [
+    {
+      "symbol": "JupSOL",
+      "mint": "jupSoLaHXQiZZTSfEWMTRRgpnyFm8f6sZdosWBjx93v",
+      "query_url": "https://api.geckoterminal.com/api/v2/networks/solana/tokens/jupSoLaHXQiZZTSfEWMTRRgpnyFm8f6sZdosWBjx93v/pools?page=1",
+      "captured_utc": "2026-12-05T17:54:53+00:00",
+      "response_sha256": "18850c149e623e55da28e3c0a7e9e1feb356d08e5a120cd72d0bbbc142621d1e",
+      "pools": [
+        {
+          "address": "DtYKbQELgMZ3ihFUrCcCs9gy4djcUuhwgR7UpxVpP2Tg",
+          "dex": "orca",
+          "sol_per_lst": 1.2212881054,
+          "reserve_usd": 91449.9072,
+          "volume_usd_24h": 1871360.50177564,
+          "trades_24h": 8446,
+          "lst_is_base": true
+        },
+        {
+          "address": "bNcdL9Hy85c9qb4hRavAUFtJUiyRPh3u96jerFqZQq6",
+          "dex": "meteora",
+          "sol_per_lst": 1.2212860269,
+          "reserve_usd": 22254.3748,
+          "volume_usd_24h": 712194.753274716,
+          "trades_24h": 4048,
+          "lst_is_base": true
+        },
+        {
+          "address": "Hk6d7tTpmFJYJC6CPTm2xxMzAha9rHBufYcbmEV5sQ4w",
+          "dex": "meteora",
+          "sol_per_lst": 1.2219542676,
+          "reserve_usd": 2223.7193,
+          "volume_usd_24h": 107.3653664742,
+          "trades_24h": 43,
+          "lst_is_base": true
+        }
+      ]
+    },
+    {
+      "symbol": "JitoSOL",
+      "mint": "J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn",
+      "query_url": "https://api.geckoterminal.com/api/v2/networks/solana/tokens/J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn/pools?page=1",
+      "captured_utc": "2026-12-05T17:54:56+00:00",
+      "response_sha256": "9f071c344aa0f7b931337a2b27b6aa7e37070d888f7ede28fe91a8c70a44a354",
+      "pools": [
+        {
+          "address": "Hp53XEtt4S8SvPCXarsLSdGfZBuUr5mMmZmX2DRNXQKp",
+          "dex": "orca",
+          "sol_per_lst": 1.3137573707,
+          "reserve_usd": 2802397.9283,
+          "volume_usd_24h": 11009226.0432639,
+          "trades_24h": 43295,
+          "lst_is_base": true
+        },
+        {
+          "address": "ERgpKaq59Nnfm9YRVAAhnq16cZhHxGcDoDWCzXbhiaNw",
+          "dex": "meteora",
+          "sol_per_lst": 1.3140201644,
+          "reserve_usd": 1443842.0958,
+          "volume_usd_24h": 2377346.56370669,
+          "trades_24h": 5724,
+          "lst_is_base": true
+        },
+        {
+          "address": "2uoKbPEidR7KAMYtY4x7xdkHXWqYib5k4CutJauSL3Mc",
+          "dex": "raydium-clmm",
+          "sol_per_lst": 1.3140194992,
+          "reserve_usd": 930805.5955,
+          "volume_usd_24h": 1716992.69225695,
+          "trades_24h": 7178,
+          "lst_is_base": true
+        },
+        {
+          "address": "BoeMUkCLHchTD31HdXsbDExuZZfcUppSLpYtV3LZTH6U",
+          "dex": "meteora",
+          "sol_per_lst": 1.3140191288,
+          "reserve_usd": 600138.3135,
+          "volume_usd_24h": 1821230.64707849,
+          "trades_24h": 15499,
+          "lst_is_base": true
+        },
+        {
+          "address": "Etb72AHGeCAcD72s3PVtzdQGnkYNd2ny4ULb6YgKi58",
+          "dex": "jup-lend-amm",
+          "sol_per_lst": 1.3139386966,
+          "reserve_usd": 375532.8581,
+          "volume_usd_24h": 419145.846582587,
+          "trades_24h": 2599,
+          "lst_is_base": true
+        },
+        {
+          "address": "9K1R4DVYZjSH3JiegPfpWndp7RNjFzbtReQPHERoZar8",
+          "dex": "meteora",
+          "sol_per_lst": 1.3140191288,
+          "reserve_usd": 37783.4141,
+          "volume_usd_24h": 137116.919125897,
+          "trades_24h": 1793,
+          "lst_is_base": true
+        }
+      ]
+    },
+    {
+      "symbol": "mSOL",
+      "mint": "mSoLzYCxHdYgdzU16g5QSh3i5K3z3KZK7ytfqcJm7So",
+      "query_url": "https://api.geckoterminal.com/api/v2/networks/solana/tokens/mSoLzYCxHdYgdzU16g5QSh3i5K3z3KZK7ytfqcJm7So/pools?page=1",
+      "captured_utc": "2026-12-05T17:54:58+00:00",
+      "response_sha256": "2cfa06fc7af4fe50544840704ff6bea065c1a7c5df3ed8529406aff17b14a238",
+      "pools": [
+        {
+          "address": "HcjZvfeSNJbNkfLD4eEcRBr96AD3w1GpmMppaeRZf7ur",
+          "dex": "meteora",
+          "sol_per_lst": 1.4189092686,
+          "reserve_usd": 952674.8591,
+          "volume_usd_24h": 3585425.2952004,
+          "trades_24h": 16262,
+          "lst_is_base": true
+        },
+        {
+          "address": "8EzbUfvcRT1Q6RL462ekGkgqbxsPmwC5FMLQZhSPMjJ3",
+          "dex": "raydium-clmm",
+          "sol_per_lst": 1.418908295,
+          "reserve_usd": 443747.5883,
+          "volume_usd_24h": 2588095.76110337,
+          "trades_24h": 29944,
+          "lst_is_base": true
+        },
+        {
+          "address": "9EQMEzJdE2LDAY1hw1RytpufdwAXzatYfQ3M2UuT9b88",
+          "dex": "orca",
+          "sol_per_lst": 1.4194901387,
+          "reserve_usd": 204800.3339,
+          "volume_usd_24h": 9179.5117209041,
+          "trades_24h": 325,
+          "lst_is_base": true
+        },
+        {
+          "address": "HQcY5n2zP6rW74fyFEhWeBd3LnJpBcZechkvJpmdb8cx",
+          "dex": "orca",
+          "sol_per_lst": 1.4189077173,
+          "reserve_usd": 117266.4018,
+          "volume_usd_24h": 31292.4365025419,
+          "trades_24h": 3392,
+          "lst_is_base": true
+        },
+        {
+          "address": "EGyhb2uLAsRUbRx9dNFBjMVYnFaASWMvD6RE1aEf2LxL",
+          "dex": "raydium",
+          "sol_per_lst": 1.4194677298,
+          "reserve_usd": 64678.2164,
+          "volume_usd_24h": 6216.0173691967,
+          "trades_24h": 236,
+          "lst_is_base": true
+        }
+      ]
+    },
+    {
+      "symbol": "INF",
+      "mint": "5oVNBeEEQvYi1cX3ir8Dx5n1P7pdxydbGF2X4TxVusJm",
+      "query_url": "https://api.geckoterminal.com/api/v2/networks/solana/tokens/5oVNBeEEQvYi1cX3ir8Dx5n1P7pdxydbGF2X4TxVusJm/pools?page=1",
+      "captured_utc": "2026-12-05T17:55:02+00:00",
+      "response_sha256": "fc96b3cacfbd3ffbfb931c12e7989db7099437f93d1eab2ae7d024fc864f6c3d",
+      "pools": [
+        {
+          "address": "8iibPkw7zbNHMPcihHeBgcL7rDnHteZb2NfvTy8bNm7d",
+          "dex": "meteora",
+          "sol_per_lst": 1.4638646766,
+          "reserve_usd": 101301.0388,
+          "volume_usd_24h": 220678.432825049,
+          "trades_24h": 2816,
+          "lst_is_base": true
+        },
+        {
+          "address": "HmrnpceB2FVmbJBVmHtTvj4aVNPC8CnHxRsA25pYvkFy",
+          "dex": "meteora",
+          "sol_per_lst": 1.4662100235,
+          "reserve_usd": 52066.904,
+          "volume_usd_24h": 20092.40278986,
+          "trades_24h": 270,
+          "lst_is_base": true
+        },
+        {
+          "address": "2q6UMko5kTnv866W9MTeAFau94pLpsdeNjDdSYSgZUXr",
+          "dex": "orca",
+          "sol_per_lst": 1.4641603815,
+          "reserve_usd": 3055.9398,
+          "volume_usd_24h": 176.7305863468,
+          "trades_24h": 76,
+          "lst_is_base": true
+        }
+      ]
+    },
+    {
+      "symbol": "PSOL",
+      "mint": "pSo1f9nQXWgXibFtKf7NWYxb5enAM4qfP6UJSiXRQfL",
+      "query_url": "https://api.geckoterminal.com/api/v2/networks/solana/tokens/pSo1f9nQXWgXibFtKf7NWYxb5enAM4qfP6UJSiXRQfL/pools?page=1",
+      "captured_utc": "2026-12-05T17:55:05+00:00",
+      "response_sha256": "3433c17fcd2f793c36caedf743a9468c921439d8c75e5f504c2f898433252c0b",
+      "pools": [
+        {
+          "address": "3XLkRVg69AgwKAbnSjJpm3PB4QgVeXFEjiXfw5shWMBT",
+          "dex": "orca",
+          "sol_per_lst": 1.1092496408,
+          "reserve_usd": 843317.3457,
+          "volume_usd_24h": 243330.663777815,
+          "trades_24h": 3022,
+          "lst_is_base": true
+        },
+        {
+          "address": "6zCUgdFcQNfuGzqU2P38ScB9gPV69EzYubzZCgVfgVyS",
+          "dex": "meteora",
+          "sol_per_lst": 1.0353943919,
+          "reserve_usd": 11860.1232,
+          "volume_usd_24h": 0.0,
+          "trades_24h": 0,
+          "lst_is_base": true
+        },
+        {
+          "address": "5XBg8FvB5CEq4Zm8koktZxYPo4GtBhwY6ZjSSF6PZTt",
+          "dex": "meteora",
+          "sol_per_lst": 1.0372254429,
+          "reserve_usd": 8956.3254,
+          "volume_usd_24h": 0.0,
+          "trades_24h": 0,
+          "lst_is_base": true
+        },
+        {
+          "address": "7PQk1UditCxh5VC5fHQGgw67bmeuqknUF49MV2U5t23Z",
+          "dex": "raydium-clmm",
+          "sol_per_lst": 1.1090280881,
+          "reserve_usd": 3876.1666,
+          "volume_usd_24h": 61.6894650203,
+          "trades_24h": 44,
+          "lst_is_base": true
+        },
+        {
+          "address": "7w2yRtuuzzUwRKWiwTFctNejhWYYi5KAhHCXpycuXpgK",
+          "dex": "pumpswap",
+          "sol_per_lst": 1.1083802315,
+          "reserve_usd": 0.0498,
+          "volume_usd_24h": 0.001518156433,
+          "trades_24h": 1,
+          "lst_is_base": true
+        }
+      ]
+    }
+  ]
+}

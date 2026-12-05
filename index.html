@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Solana LST Pool Lens</title>
+<style>
+:root{color-scheme:light;--paper:#f6f5ed;--ink:#18312b;--muted:#4d645e;--line:#d8ded2;--accent:#bde87d;--deep:#1d4d3e;--white:#fffefa}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main,header>div{max-width:1192px;margin:auto;padding:0 28px}header{background:#14372d;color:white;border-bottom:5px solid var(--accent)}
+header>div{padding-top:24px;padding-bottom:31px}.meta{display:flex;align-items:center;justify-content:space-between;gap:12px;color:#e0eddc;font-size:.79rem;letter-spacing:.06em}
+.tag{color:#18312b;background:var(--accent);border-radius:20px;padding:4px 11px;font-weight:650}
+h1{font:500 clamp(2.9rem,7vw,5.2rem)/1.04 Georgia,serif;letter-spacing:-.06em;margin:22px 0 9px}
+.subtitle{max-width:760px;margin:0 0 16px;color:#e0eddc;font-size:1.02rem}
+header a{color:#d8f9aa}a{color:#245844;text-underline-offset:3px}.credit{font-size:.82rem;color:#e0eddc}
+.controls{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:21px 0 16px}
+label{font-weight:650;font-size:.87rem;display:flex;align-items:center;gap:10px}select,button{font:inherit;color:var(--ink);background:var(--white);border:1px solid #9aada1;border-radius:6px;padding:7px 10px}
+button,select,summary{cursor:pointer}:focus-visible{outline:3px solid #397257;outline-offset:3px}
+.card{background:var(--white);border:1px solid var(--line);border-radius:12px;padding:20px 22px}
+.overview{display:grid;grid-template-columns:1.25fr 1fr;gap:14px}.finding{background:#e8efd9}
+h2{margin:0 0 6px;font-size:1.12rem;letter-spacing:-.02em}.caption{color:var(--muted);font-size:.84rem;margin:0 0 13px}
+.chart{display:grid;gap:8px}.bar-row{display:grid;grid-template-columns:76px 1fr 57px;gap:10px;align-items:center;font-size:.83rem}.track{height:12px;background:#e9eee5;border-radius:3px;overflow:hidden}.fill{background:#50826a;height:100%;border-radius:3px}
+.finding p{margin:7px 0 0}.finding strong{font-size:1.12rem}.table-card{margin-top:14px;padding-bottom:13px}
+.section-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.scroll{overflow:auto}
+table{border-collapse:collapse;width:100%;font-size:.89rem;font-variant-numeric:tabular-nums}th,td{padding:9px 8px;text-align:right;white-space:nowrap;border-bottom:1px solid #e7ebe1}
+th{color:var(--muted);font-size:.79rem}th:first-child,td:first-child{text-align:left}.asset{font-size:.86rem;padding:3px 9px;border:none;background:#e4efde;font-weight:700}
+.selected{background:#e9f1e2}.selected .asset{background:#c3e6a7}.depth{margin-top:14px}.mono{font: .76rem ui-monospace,monospace}
+details{margin:18px 0 30px;color:var(--muted);font-size:.88rem;overflow-wrap:anywhere}details summary{color:var(--ink);font-weight:700}details li{margin:5px 0}
+@media(max-width:700px){main,header>div{padding-left:16px;padding-right:16px}.overview{grid-template-columns:1fr}.card{padding:15px}.meta{flex-wrap:wrap}.section-head{align-items:start}.subtitle{font-size:.93rem}}
+</style>
+</head>
+<body>
+<header><div>
+<div class="meta"><span class="tag">Solana · On-chain analytics</span><span id="as-of"></span></div>
+<h1>Solana LST Pool Lens</h1>
+<p class="subtitle">Compare the same liquid staking token across DEX pools. See where reported reserves sit and how far indexed SOL prices disagree.</p>
+<div class="credit" id="credit"></div>
+</div></header>
+<main>
+<div class="controls"><label for="reserve">Minimum reported pool reserves
+<select id="reserve"><option value="0">Any positive reserve</option><option value="10000" selected>$10,000</option><option value="100000">$100,000</option><option value="1000000">$1 million</option></select></label>
+<button id="download" type="button">Download visible pools CSV</button></div>
+<section class="overview">
+<div class="card"><h2>Largest pool’s share of reserves</h2><p class="caption">Share within the exact-mint pools returned by the API and passing the filter.</p><div class="chart" id="chart"></div></div>
+<div class="card finding" aria-live="polite"><h2>What changes with depth?</h2><div id="finding"></div></div>
+</section>
+<section class="card table-card">
+<h2>Compare LSTs</h2><p class="caption">Select a token to inspect its pools. Price span uses the midpoint of the highest and lowest indexed SOL marks.</p>
+<div class="scroll"><table aria-label="Compare liquid staking tokens"><thead><tr><th scope="col">Token</th><th scope="col">Pools</th><th scope="col">DEXs</th><th scope="col">Reported reserves</th><th scope="col">24h volume</th><th scope="col">Price span</th></tr></thead><tbody id="summary"></tbody></table></div>
+</section>
+<section class="card depth" id="detail">
+<div class="section-head"><div><h2 id="detail-title"></h2><p class="caption">Exact WSOL pairs sorted by reported reserve. Open a pool to inspect the source.</p></div></div>
+<div class="scroll"><table aria-labelledby="detail-title"><thead><tr><th scope="col">DEX / pool address</th><th scope="col">SOL per LST</th><th scope="col">Reported reserves</th><th scope="col">24h volume</th><th scope="col">24h swaps</th></tr></thead><tbody id="pools"></tbody></table></div>
+<p id="detail-credit" class="caption"></p>
+</section>
+<details><summary>Method and source receipts</summary>
+<p>One result page per exact mint. WSOL pairs only. Quotes with WSOL as the base token are inverted. Rows with missing marks or reserves are excluded and pool addresses are de-duplicated. Missing volume is shown as unavailable. The timestamp is when we captured the response. Pool marks can have different last-trade times. Reported reserves include both sides of the pool and do not measure active range liquidity or a size-specific fill. Coverage depends on the API’s ranking and is not a network census.</p>
+<ul id="sources"></ul></details>
+</main>
+<script type="application/json" id="snapshot">{"schema":1,"provider":"public","tokens":[{"symbol":"JupSOL","mint":"jupSoLaHXQiZZTSfEWMTRRgpnyFm8f6sZdosWBjx93v","query_url":"https://api.geckoterminal.com/api/v2/networks/solana/tokens/jupSoLaHXQiZZTSfEWMTRRgpnyFm8f6sZdosWBjx93v/pools?page=1","captured_utc":"2026-12-05T17:54:53+00:00","response_sha256":"18850c149e623e55da28e3c0a7e9e1feb356d08e5a120cd72d0bbbc142621d1e","pools":[{"address":"DtYKbQELgMZ3ihFUrCcCs9gy4djcUuhwgR7UpxVpP2Tg","dex":"orca","sol_per_lst":1.2212881054,"reserve_usd":91449.9072,"volume_usd_24h":1871360.50177564,"trades_24h":8446,"lst_is_base":true},{"address":"bNcdL9Hy85c9qb4hRavAUFtJUiyRPh3u96jerFqZQq6","dex":"meteora","sol_per_lst":1.2212860269,"reserve_usd":22254.3748,"volume_usd_24h":712194.753274716,"trades_24h":4048,"lst_is_base":true},{"address":"Hk6d7tTpmFJYJC6CPTm2xxMzAha9rHBufYcbmEV5sQ4w","dex":"meteora","sol_per_lst":1.2219542676,"reserve_usd":2223.7193,"volume_usd_24h":107.3653664742,"trades_24h":43,"lst_is_base":true}]},{"symbol":"JitoSOL","mint":"J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn","query_url":"https://api.geckoterminal.com/api/v2/networks/solana/tokens/J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn/pools?page=1","captured_utc":"2026-12-05T17:54:56+00:00","response_sha256":"9f071c344aa0f7b931337a2b27b6aa7e37070d888f7ede28fe91a8c70a44a354","pools":[{"address":"Hp53XEtt4S8SvPCXarsLSdGfZBuUr5mMmZmX2DRNXQKp","dex":"orca","sol_per_lst":1.3137573707,"reserve_usd":2802397.9283,"volume_usd_24h":11009226.0432639,"trades_24h":43295,"lst_is_base":true},{"address":"ERgpKaq59Nnfm9YRVAAhnq16cZhHxGcDoDWCzXbhiaNw","dex":"meteora","sol_per_lst":1.3140201644,"reserve_usd":1443842.0958,"volume_usd_24h":2377346.56370669,"trades_24h":5724,"lst_is_base":true},{"address":"2uoKbPEidR7KAMYtY4x7xdkHXWqYib5k4CutJauSL3Mc","dex":"raydium-clmm","sol_per_lst":1.3140194992,"reserve_usd":930805.5955,"volume_usd_24h":1716992.69225695,"trades_24h":7178,"lst_is_base":true},{"address":"BoeMUkCLHchTD31HdXsbDExuZZfcUppSLpYtV3LZTH6U","dex":"meteora","sol_per_lst":1.3140191288,"reserve_usd":600138.3135,"volume_usd_24h":1821230.64707849,"trades_24h":15499,"lst_is_base":true},{"address":"Etb72AHGeCAcD72s3PVtzdQGnkYNd2ny4ULb6YgKi58","dex":"jup-lend-amm","sol_per_lst":1.3139386966,"reserve_usd":375532.8581,"volume_usd_24h":419145.846582587,"trades_24h":2599,"lst_is_base":true},{"address":"9K1R4DVYZjSH3JiegPfpWndp7RNjFzbtReQPHERoZar8","dex":"meteora","sol_per_lst":1.3140191288,"reserve_usd":37783.4141,"volume_usd_24h":137116.919125897,"trades_24h":1793,"lst_is_base":true}]},{"symbol":"mSOL","mint":"mSoLzYCxHdYgdzU16g5QSh3i5K3z3KZK7ytfqcJm7So","query_url":"https://api.geckoterminal.com/api/v2/networks/solana/tokens/mSoLzYCxHdYgdzU16g5QSh3i5K3z3KZK7ytfqcJm7So/pools?page=1","captured_utc":"2026-12-05T17:54:58+00:00","response_sha256":"2cfa06fc7af4fe50544840704ff6bea065c1a7c5df3ed8529406aff17b14a238","pools":[{"address":"HcjZvfeSNJbNkfLD4eEcRBr96AD3w1GpmMppaeRZf7ur","dex":"meteora","sol_per_lst":1.4189092686,"reserve_usd":952674.8591,"volume_usd_24h":3585425.2952004,"trades_24h":16262,"lst_is_base":true},{"address":"8EzbUfvcRT1Q6RL462ekGkgqbxsPmwC5FMLQZhSPMjJ3","dex":"raydium-clmm","sol_per_lst":1.418908295,"reserve_usd":443747.5883,"volume_usd_24h":2588095.76110337,"trades_24h":29944,"lst_is_base":true},{"address":"9EQMEzJdE2LDAY1hw1RytpufdwAXzatYfQ3M2UuT9b88","dex":"orca","sol_per_lst":1.4194901387,"reserve_usd":204800.3339,"volume_usd_24h":9179.5117209041,"trades_24h":325,"lst_is_base":true},{"address":"HQcY5n2zP6rW74fyFEhWeBd3LnJpBcZechkvJpmdb8cx","dex":"orca","sol_per_lst":1.4189077173,"reserve_usd":117266.4018,"volume_usd_24h":31292.4365025419,"trades_24h":3392,"lst_is_base":true},{"address":"EGyhb2uLAsRUbRx9dNFBjMVYnFaASWMvD6RE1aEf2LxL","dex":"raydium","sol_per_lst":1.4194677298,"reserve_usd":64678.2164,"volume_usd_24h":6216.0173691967,"trades_24h":236,"lst_is_base":true}]},{"symbol":"INF","mint":"5oVNBeEEQvYi1cX3ir8Dx5n1P7pdxydbGF2X4TxVusJm","query_url":"https://api.geckoterminal.com/api/v2/networks/solana/tokens/5oVNBeEEQvYi1cX3ir8Dx5n1P7pdxydbGF2X4TxVusJm/pools?page=1","captured_utc":"2026-12-05T17:55:02+00:00","response_sha256":"fc96b3cacfbd3ffbfb931c12e7989db7099437f93d1eab2ae7d024fc864f6c3d","pools":[{"address":"8iibPkw7zbNHMPcihHeBgcL7rDnHteZb2NfvTy8bNm7d","dex":"meteora","sol_per_lst":1.4638646766,"reserve_usd":101301.0388,"volume_usd_24h":220678.432825049,"trades_24h":2816,"lst_is_base":true},{"address":"HmrnpceB2FVmbJBVmHtTvj4aVNPC8CnHxRsA25pYvkFy","dex":"meteora","sol_per_lst":1.4662100235,"reserve_usd":52066.904,"volume_usd_24h":20092.40278986,"trades_24h":270,"lst_is_base":true},{"address":"2q6UMko5kTnv866W9MTeAFau94pLpsdeNjDdSYSgZUXr","dex":"orca","sol_per_lst":1.4641603815,"reserve_usd":3055.9398,"volume_usd_24h":176.7305863468,"trades_24h":76,"lst_is_base":true}]},{"symbol":"PSOL","mint":"pSo1f9nQXWgXibFtKf7NWYxb5enAM4qfP6UJSiXRQfL","query_url":"https://api.geckoterminal.com/api/v2/networks/solana/tokens/pSo1f9nQXWgXibFtKf7NWYxb5enAM4qfP6UJSiXRQfL/pools?page=1","captured_utc":"2026-12-05T17:55:05+00:00","response_sha256":"3433c17fcd2f793c36caedf743a9468c921439d8c75e5f504c2f898433252c0b","pools":[{"address":"3XLkRVg69AgwKAbnSjJpm3PB4QgVeXFEjiXfw5shWMBT","dex":"orca","sol_per_lst":1.1092496408,"reserve_usd":843317.3457,"volume_usd_24h":243330.663777815,"trades_24h":3022,"lst_is_base":true},{"address":"6zCUgdFcQNfuGzqU2P38ScB9gPV69EzYubzZCgVfgVyS","dex":"meteora","sol_per_lst":1.0353943919,"reserve_usd":11860.1232,"volume_usd_24h":0.0,"trades_24h":0,"lst_is_base":true},{"address":"5XBg8FvB5CEq4Zm8koktZxYPo4GtBhwY6ZjSSF6PZTt","dex":"meteora","sol_per_lst":1.0372254429,"reserve_usd":8956.3254,"volume_usd_24h":0.0,"trades_24h":0,"lst_is_base":true},{"address":"7PQk1UditCxh5VC5fHQGgw67bmeuqknUF49MV2U5t23Z","dex":"raydium-clmm","sol_per_lst":1.1090280881,"reserve_usd":3876.1666,"volume_usd_24h":61.6894650203,"trades_24h":44,"lst_is_base":true},{"address":"7w2yRtuuzzUwRKWiwTFctNejhWYYi5KAhHCXpycuXpgK","dex":"pumpswap","sol_per_lst":1.1083802315,"reserve_usd":0.0498,"volume_usd_24h":0.001518156433,"trades_24h":1,"lst_is_base":true}]}]}</script>
+<script>
+"use strict";
+const data = JSON.parse(document.querySelector("#snapshot").textContent);
+const get = id => document.getElementById(id);
+const compactUsd = new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",notation:"compact",maximumFractionDigits:2});
+const usd = value => value === null ? "—" : compactUsd.format(value);
+const pct = value => value === null ? "—" : value.toFixed(1) + "%";
+const spanText = value => value === null ? "—" : value.toFixed(1) + " bps";
+const escape = value => String(value).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const summarize = pools => {
+  const reserve = pools.reduce((sum,p) => sum+p.reserve_usd,0);
+  const volume = pools.every(p => p.volume_usd_24h !== null) && pools.length ? pools.reduce((s,p) => s+p.volume_usd_24h,0) : null;
+  const marks = pools.map(p => p.sol_per_lst);
+  const low = Math.min(...marks), high = Math.max(...marks);
+  return {reserve,volume,count:pools.length,dexes:new Set(pools.map(p => p.dex)).size,
+    share: reserve ? pools[0].reserve_usd / reserve * 100 : null,
+    span: pools.length > 1 ? (high-low) / ((high+low)/2) * 10000 : null};
+};
+const provider = data.provider === "public" ? ["GeckoTerminal","https://www.geckoterminal.com/"] : ["CoinGecko API","https://www.coingecko.com/en/api"];
+get("as-of").textContent = "CAPTURED " + data.tokens.at(-1).captured_utc.replace("T"," ").slice(0,16) + " UTC";
+get("credit").innerHTML = 'On-chain data provided by <a href="'+provider[1]+'">'+provider[0]+'</a>';
+get("detail-credit").innerHTML = get("credit").innerHTML;
+get("sources").innerHTML = data.tokens.map(t => '<li>'+escape(t.symbol)+' · <a href="'+escape(t.query_url)+'">API response</a> · '+escape(t.captured_utc)+' · <span class="mono">SHA-256 '+escape(t.response_sha256)+'</span></li>').join("");
+let selected = data.tokens[0].symbol;
+let visible = [];
+function render() {
+  const threshold = Number(get("reserve").value);
+  visible = data.tokens.map(t => {
+    const pools = t.pools.filter(p => p.reserve_usd >= threshold);
+    return {...t, pools, ...summarize(pools)};
+  });
+  const withSpan = visible.filter(t => t.span !== null).sort((a,b) => b.span-a.span);
+  const widest = withSpan[0], count = visible.reduce((s,t) => s+t.count,0);
+  if (widest) {
+    const higherFloor = threshold < 100000 ? 100000 : threshold * 10;
+    const deeper = summarize(widest.pools.filter(p => p.reserve_usd >= higherFloor));
+    const next = deeper.span === null ? 'only '+deeper.count+' qualifying pool'+(deeper.count === 1 ? '' : 's')+' remain'+(deeper.count === 1 ? 's' : '') : 'the span is '+spanText(deeper.span);
+    get("finding").innerHTML = '<p><strong>'+escape(widest.symbol)+' has the widest measured span: '+spanText(widest.span)+'.</strong></p><p>Its largest visible pool holds '+pct(widest.share)+' of reported reserves. At a '+usd(higherFloor)+' floor, '+next+'.</p><p class="caption">'+count+' pools across '+visible.filter(t => t.count).length+' tokens pass this filter.</p>';
+  } else {
+    get("finding").textContent = count+' pools pass this filter. No token has two comparable pool marks. Lower the reserve threshold to compare venues.';
+  }
+  get("chart").innerHTML = visible.map(t => '<div class="bar-row"><strong>'+escape(t.symbol)+'</strong><div class="track" aria-hidden="true"><div class="fill" style="width:'+(t.share || 0)+'%"></div></div><span>'+pct(t.share)+'</span></div>').join("");
+  get("summary").innerHTML = visible.map(t => '<tr class="'+(selected === t.symbol ? "selected" : "")+'"><td><button type="button" class="asset" aria-pressed="'+(selected === t.symbol)+'" data-token="'+escape(t.symbol)+'">'+escape(t.symbol)+'</button></td><td>'+t.count+'</td><td>'+t.dexes+'</td><td>'+usd(t.count ? t.reserve : null)+'</td><td>'+usd(t.volume)+'</td><td>'+spanText(t.span)+'</td></tr>').join("");
+  const token = visible.find(t => t.symbol === selected);
+  get("detail-title").textContent = token.symbol+" / WSOL pools";
+  get("pools").innerHTML = token.pools.map(p => '<tr><td><a href="https://www.geckoterminal.com/solana/pools/'+escape(p.address)+'">'+escape(p.dex)+'</a> <span class="mono">'+escape(p.address.slice(0,7)+"…"+p.address.slice(-4))+'</span></td><td>'+p.sol_per_lst.toFixed(6)+'</td><td>'+usd(p.reserve_usd)+'</td><td>'+usd(p.volume_usd_24h)+'</td><td>'+(p.trades_24h ?? "—")+'</td></tr>').join("") || '<tr><td colspan="5">No pools match the current filter.</td></tr>';
+}
+get("reserve").addEventListener("change",render);
+get("summary").addEventListener("click",e => {
+  const button = e.target.closest("button[data-token]");
+  if (!button) return;
+  selected = button.dataset.token;
+  render();
+  get("summary").querySelector('button[aria-pressed="true"]').focus({preventScroll:true});
+});
+get("download").addEventListener("click",() => {
+  const fields = ["address","dex","sol_per_lst","reserve_usd","volume_usd_24h","trades_24h"];
+  const cell = value => '"'+String(value ?? "").replaceAll('"','""')+'"';
+  const lines = [["token","mint","captured_utc","source",...fields].join(",")];
+  visible.forEach(t => t.pools.forEach(p => lines.push([t.symbol,t.mint,t.captured_utc,t.query_url,...fields.map(key=>p[key])].map(cell).join(","))));
+  const url = URL.createObjectURL(new Blob([lines.join("\n")+"\n"],{type:"text/csv"}));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "solana-lst-pool-lens.csv";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url),1000);
+});
+render();
+</script>
+</body>
+</html>
