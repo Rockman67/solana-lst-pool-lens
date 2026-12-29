@@ -3,6 +3,7 @@
 import argparse
 from datetime import datetime, timezone
 import hashlib
+from http.client import HTTPException
 import json
 import math
 import os
@@ -26,6 +27,9 @@ PROVIDERS = {
     "demo": ("https://api.coingecko.com/api/v3/onchain", "x-cg-demo-api-key", "COINGECKO_DEMO_API_KEY"),
     "analyst": ("https://pro-api.coingecko.com/api/v3/onchain", "x-cg-pro-api-key", "COINGECKO_PRO_API_KEY"),
 }
+
+# Optional: 30-38 day staking APY estimates, matched by exact mint.
+STAKING_URL = "https://btb.finance/api/v1/yield/staking?token=sol"
 
 
 def number(value):
@@ -70,6 +74,33 @@ def parse_pools(payload, mint):
     return sorted(pools.values(), key=lambda p: (-p["reserve_usd"], p["address"]))
 
 
+def parse_staking(payload):
+    """Map each watched mint to its longer-window staking APY; anything missing or malformed is None."""
+    rows = payload.get("staking") if isinstance(payload, dict) else None
+    if not isinstance(rows, list):
+        raise ValueError("Staking API response does not contain a staking list.")
+    by_mint = {row.get("mint"): row for row in rows if isinstance(row, dict)}
+    return {mint: {"apy_30_38d_pct": number(by_mint.get(mint, {}).get("avg30dApyPct")),
+                   "source_as_of": by_mint.get(mint, {}).get("asOf")}
+            for mint in TOKENS.values()}
+
+
+def fetch_staking():
+    """One optional GET. A failure leaves the rates unavailable and never stops the pool capture."""
+    result = {"source": "BTB Finance", "query_url": STAKING_URL,
+              "captured_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+              "response_sha256": None, "rates": {}}
+    try:
+        headers = {"Accept": "application/json", "User-Agent": "Solana-LST-Pool-Lens/1.0"}
+        with urlopen(Request(STAKING_URL, headers=headers), timeout=20) as response:
+            raw = response.read()
+        result["rates"] = parse_staking(json.loads(raw))
+        result["response_sha256"] = hashlib.sha256(raw).hexdigest()
+    except (OSError, HTTPException, ValueError) as error:
+        print(f"Staking rates unavailable: {error}")
+    return result
+
+
 def fetch_snapshot(provider):
     base, header, env = PROVIDERS[provider]
     headers = {"Accept": "application/json", "User-Agent": "Solana-LST-Pool-Lens/1.0"}
@@ -92,7 +123,7 @@ def fetch_snapshot(provider):
         })
     if sum(len(token["pools"]) for token in tokens) < 2:
         raise ValueError("Insufficient exact-mint WSOL pools for a new snapshot.")
-    return {"schema": 1, "provider": provider, "tokens": tokens}
+    return {"schema": 1, "provider": provider, "tokens": tokens, "staking": fetch_staking()}
 
 
 def main():

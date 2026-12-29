@@ -2,6 +2,7 @@
 
 import json
 import unittest
+from unittest import mock
 
 import build
 
@@ -37,6 +38,26 @@ class PoolLensTests(unittest.TestCase):
         self.assertAlmostEqual((high - low) / ((high + low) / 2) * 10000, 688.7, places=1)
         self.assertEqual(sum(pool["reserve_usd"] >= 100000 for pool in visible), 1)
         self.assertEqual(visible[-1]["trades_24h"], 0)
+
+    def test_staking_rates_match_by_mint_and_missing_rates_stay_unavailable(self):
+        jup, inf = build.TOKENS["JupSOL"], build.TOKENS["INF"]
+        rates = build.parse_staking({"staking": [
+            {"token": "JupSOL", "mint": jup, "avg30dApyPct": 5.06, "asOf": "2026-12-29T04:48:55Z"},
+            {"token": "INF", "mint": inf, "avg30dApyPct": None},
+            {"token": "mSOL", "avg30dApyPct": 4.95},
+        ]})
+        self.assertEqual(set(rates), set(build.TOKENS.values()))
+        self.assertEqual(rates[jup], {"apy_30_38d_pct": 5.06, "source_as_of": "2026-12-29T04:48:55Z"})
+        self.assertIsNone(rates[inf]["apy_30_38d_pct"])
+        self.assertIsNone(rates[build.TOKENS["mSOL"]]["apy_30_38d_pct"])
+        with self.assertRaises(ValueError):
+            build.parse_staking({"error": "down"})
+
+    def test_failed_staking_request_does_not_stop_the_capture(self):
+        with mock.patch.object(build, "urlopen", side_effect=OSError("offline")), mock.patch("builtins.print"):
+            staking = build.fetch_staking()
+        self.assertEqual(staking["rates"], {})
+        self.assertIsNone(staking["response_sha256"])
 
 
 if __name__ == "__main__":
