@@ -27,7 +27,9 @@ The same builder accepts CoinGecko Demo and Analyst access. Export the relevant 
 
 ## Optional staking rates
 
-A refresh also makes one GET to the [BTB Finance API](https://btb.finance/api/v1/yield/staking?token=sol) (free, no key) and matches the rows by exact mint. The table labels the result as a 30–38 day estimate, because the older conversion rate it is compared with is 30 to 38 days old. The source, capture time and SHA-256 hash appear under **Method and source receipts**. When the request fails or a token has no rate, the table shows "unavailable" and the pool capture continues. The bundled December 5 capture predates this and stays unchanged.
+A refresh also makes one GET to the [BTB Finance API](https://mcp.btb.finance/api/v1/yield/staking?token=sol), which requires no key. A staking estimate must have a unique exact Solana mint and an observation timestamp no more than two hours before capture. The table shows the historical 30–38 day estimate and the observation time for each token. The source, capture time and SHA-256 hash appear under **Method and source receipts**. If BTB is unavailable during a pool refresh, the pool capture continues without staking rates.
+
+Use `python build.py --refresh-staking` to replace only the BTB observations in a saved capture. If this request fails, the previous capture stays intact. The bundled December 5 pool data retains its own capture times. The generated page works offline.
 
 ## How Solana is used
 
