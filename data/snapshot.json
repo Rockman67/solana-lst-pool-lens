@@ -245,5 +245,29 @@
         }
       ]
     }
-  ]
+  ],
+  "staking": {
+    "source": "BTB Finance",
+    "query_url": "https://mcp.btb.finance/api/v1/yield/staking?token=sol",
+    "captured_utc": "2026-12-30T05:07:11+00:00",
+    "response_sha256": "28442461a5a7e5c37c40b915025c36956d45e59379581a0dea2658198abf091e",
+    "rates": {
+      "jupSoLaHXQiZZTSfEWMTRRgpnyFm8f6sZdosWBjx93v": {
+        "apy_30_38d_pct": 5.08,
+        "source_as_of": "2026-12-30T04:59:52+00:00"
+      },
+      "J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn": {
+        "apy_30_38d_pct": 4.97,
+        "source_as_of": "2026-12-30T04:59:52+00:00"
+      },
+      "mSoLzYCxHdYgdzU16g5QSh3i5K3z3KZK7ytfqcJm7So": {
+        "apy_30_38d_pct": 5.14,
+        "source_as_of": "2026-12-30T04:59:52+00:00"
+      },
+      "pSo1f9nQXWgXibFtKf7NWYxb5enAM4qfP6UJSiXRQfL": {
+        "apy_30_38d_pct": 5.32,
+        "source_as_of": "2026-12-30T04:59:52+00:00"
+      }
+    }
+  }
 }

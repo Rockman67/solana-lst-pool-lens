@@ -25,6 +25,12 @@ The reference capture uses CoinGecko’s [GeckoTerminal Public API](https://api.
 
 The same builder accepts CoinGecko Demo and Analyst access. Export the relevant variable from [`.env.example`](.env.example) privately, then run `python build.py --refresh demo` or `python build.py --refresh analyst`. Keys are read from the local environment and stay out of the generated site and JSON. The shipped capture was verified on the public API.
 
+## Optional staking rates
+
+A refresh also makes one GET to the [BTB Finance API](https://mcp.btb.finance/api/v1/yield/staking?token=sol), which requires no key. A staking estimate must have a unique exact Solana mint and an observation timestamp no more than two hours before capture. The table shows the historical 30–38 day estimate and the observation time for each token. The source, capture time and SHA-256 hash appear under **Method and source receipts**. If BTB is unavailable during a pool refresh, the pool capture continues without staking rates.
+
+Use `python build.py --refresh-staking` to replace only the BTB observations in a saved capture. If this request fails, the previous capture stays intact. The bundled December 5 pool data retains its own capture times. The generated page works offline.
+
 ## How Solana is used
 
 The dataset matches the base and quote mint addresses for JupSOL, JitoSOL, mSOL, INF and PSOL against the canonical wrapped SOL mint. Pool links identify the exact Solana DEX market. Reverse pairs are inverted to SOL per LST; the same pool address is counted once. The tool reads public market data.

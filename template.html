@@ -45,8 +45,8 @@ details{margin:18px 0 30px;color:var(--muted);font-size:.88rem;overflow-wrap:any
 <div class="card finding" aria-live="polite"><h2>What changes with depth?</h2><div id="finding"></div></div>
 </section>
 <section class="card table-card">
-<h2>Compare LSTs</h2><p class="caption">Select a token to inspect its pools. Price span uses the midpoint of the highest and lowest indexed SOL marks.</p>
-<div class="scroll"><table aria-label="Compare liquid staking tokens"><thead><tr><th scope="col">Token</th><th scope="col">Pools</th><th scope="col">DEXs</th><th scope="col">Reported reserves</th><th scope="col">24h volume</th><th scope="col">Price span</th></tr></thead><tbody id="summary"></tbody></table></div>
+<h2>Compare LSTs</h2><p class="caption">Select a token to inspect its pools. The staking APY column shows BTB’s historical 30–38 day estimate and observation time. Price spans use the midpoint of the highest and lowest indexed marks.</p>
+<div class="scroll"><table aria-label="Compare liquid staking tokens"><thead><tr><th scope="col">Token</th><th scope="col">Staking APY</th><th scope="col">Pools</th><th scope="col">DEXs</th><th scope="col">Reported reserves</th><th scope="col">24h volume</th><th scope="col">Price span</th></tr></thead><tbody id="summary"></tbody></table></div>
 </section>
 <section class="card depth" id="detail">
 <div class="section-head"><div><h2 id="detail-title"></h2><p class="caption">Exact WSOL pairs sorted by reported reserve. Open a pool to inspect the source.</p></div></div>
@@ -76,11 +76,19 @@ const summarize = pools => {
     share: reserve ? pools[0].reserve_usd / reserve * 100 : null,
     span: pools.length > 1 ? (high-low) / ((high+low)/2) * 10000 : null};
 };
+// Older captures have no staking rates: they show as unavailable.
+const staking = data.staking;
+const stakingText = mint => {
+  const rate = staking?.rates?.[mint];
+  if (!Number.isFinite(rate?.apy_30_38d_pct) || !rate.source_as_of) return "unavailable";
+  const timestamp = rate.source_as_of.replace("T"," ").slice(0,16) + " UTC";
+  return rate.apy_30_38d_pct.toFixed(2)+'%<br><time class="caption" datetime="'+escape(rate.source_as_of)+'">'+escape(timestamp)+'</time>';
+};
 const provider = data.provider === "public" ? ["GeckoTerminal","https://www.geckoterminal.com/"] : ["CoinGecko API","https://www.coingecko.com/en/api"];
-get("as-of").textContent = "CAPTURED " + data.tokens.at(-1).captured_utc.replace("T"," ").slice(0,16) + " UTC";
+get("as-of").textContent = "POOLS CAPTURED " + data.tokens.at(-1).captured_utc.replace("T"," ").slice(0,16) + " UTC";
 get("credit").innerHTML = 'On-chain data provided by <a href="'+provider[1]+'">'+provider[0]+'</a>';
 get("detail-credit").innerHTML = get("credit").innerHTML;
-get("sources").innerHTML = data.tokens.map(t => '<li>'+escape(t.symbol)+' · <a href="'+escape(t.query_url)+'">API response</a> · '+escape(t.captured_utc)+' · <span class="mono">SHA-256 '+escape(t.response_sha256)+'</span></li>').join("");
+get("sources").innerHTML = data.tokens.map(t => '<li>'+escape(t.symbol)+' · <a href="'+escape(t.query_url)+'">API response</a> · '+escape(t.captured_utc)+' · <span class="mono">SHA-256 '+escape(t.response_sha256)+'</span></li>').join("") + (data.staking ? '<li>Staking APY · <a href="'+escape(staking.query_url)+'">'+escape(staking.source)+' API response</a> · '+escape(staking.captured_utc)+' · '+(staking.response_sha256 ? '<span class="mono">SHA-256 '+escape(staking.response_sha256)+'</span>' : 'unavailable at capture')+'</li>' : "");
 let selected = data.tokens[0].symbol;
 let visible = [];
 function render() {
@@ -100,7 +108,7 @@ function render() {
     get("finding").textContent = count+' pools pass this filter. No token has two comparable pool marks. Lower the reserve threshold to compare venues.';
   }
   get("chart").innerHTML = visible.map(t => '<div class="bar-row"><strong>'+escape(t.symbol)+'</strong><div class="track" aria-hidden="true"><div class="fill" style="width:'+(t.share || 0)+'%"></div></div><span>'+pct(t.share)+'</span></div>').join("");
-  get("summary").innerHTML = visible.map(t => '<tr class="'+(selected === t.symbol ? "selected" : "")+'"><td><button type="button" class="asset" aria-pressed="'+(selected === t.symbol)+'" data-token="'+escape(t.symbol)+'">'+escape(t.symbol)+'</button></td><td>'+t.count+'</td><td>'+t.dexes+'</td><td>'+usd(t.count ? t.reserve : null)+'</td><td>'+usd(t.volume)+'</td><td>'+spanText(t.span)+'</td></tr>').join("");
+  get("summary").innerHTML = visible.map(t => '<tr class="'+(selected === t.symbol ? "selected" : "")+'"><td><button type="button" class="asset" aria-pressed="'+(selected === t.symbol)+'" data-token="'+escape(t.symbol)+'">'+escape(t.symbol)+'</button></td><td>'+stakingText(t.mint)+'</td><td>'+t.count+'</td><td>'+t.dexes+'</td><td>'+usd(t.count ? t.reserve : null)+'</td><td>'+usd(t.volume)+'</td><td>'+spanText(t.span)+'</td></tr>').join("");
   const token = visible.find(t => t.symbol === selected);
   get("detail-title").textContent = token.symbol+" / WSOL pools";
   get("pools").innerHTML = token.pools.map(p => '<tr><td><a href="https://www.geckoterminal.com/solana/pools/'+escape(p.address)+'">'+escape(p.dex)+'</a> <span class="mono">'+escape(p.address.slice(0,7)+"…"+p.address.slice(-4))+'</span></td><td>'+p.sol_per_lst.toFixed(6)+'</td><td>'+usd(p.reserve_usd)+'</td><td>'+usd(p.volume_usd_24h)+'</td><td>'+(p.trades_24h ?? "—")+'</td></tr>').join("") || '<tr><td colspan="5">No pools match the current filter.</td></tr>';

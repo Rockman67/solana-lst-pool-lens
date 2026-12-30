@@ -1,8 +1,9 @@
 """Fetch or replay Solana LST pools and generate the Lens as a static HTML page."""
 
 import argparse
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import hashlib
+from http.client import HTTPException
 import json
 import math
 import os
@@ -26,6 +27,11 @@ PROVIDERS = {
     "demo": ("https://api.coingecko.com/api/v3/onchain", "x-cg-demo-api-key", "COINGECKO_DEMO_API_KEY"),
     "analyst": ("https://pro-api.coingecko.com/api/v3/onchain", "x-cg-pro-api-key", "COINGECKO_PRO_API_KEY"),
 }
+
+# Optional: 30-38 day staking APY estimates, matched by exact mint.
+STAKING_URL = "https://mcp.btb.finance/api/v1/yield/staking?token=sol"
+STAKING_MAX_AGE = timedelta(hours=2)
+STAKING_RESPONSE_LIMIT = 256 * 1024
 
 
 def number(value):
@@ -70,6 +76,52 @@ def parse_pools(payload, mint):
     return sorted(pools.values(), key=lambda p: (-p["reserve_usd"], p["address"]))
 
 
+def parse_staking(payload, captured_at):
+    """Keep the rates for unique Solana mints with fresh, dated source observations."""
+    rows = payload.get("staking") if isinstance(payload, dict) else None
+    if not isinstance(rows, list) or payload.get("count") != len(rows):
+        raise ValueError("Staking API response does not contain a complete staking list.")
+    solana_rows = [row for row in rows if isinstance(row, dict) and row.get("chain") == "Solana"]
+    rates = {}
+    for mint in TOKENS.values():
+        matches = [row for row in solana_rows if row.get("mint") == mint]
+        if len(matches) != 1:
+            continue
+        row = matches[0]
+        apy, timestamp = row.get("avg30dApyPct"), row.get("asOf")
+        if type(apy) not in (int, float) or not isinstance(timestamp, str):
+            continue
+        try:
+            as_of = datetime.fromisoformat(timestamp.replace("Z", "+00:00"))
+            if not math.isfinite(apy) or as_of.utcoffset() is None:
+                continue
+        except (OverflowError, ValueError):
+            continue
+        if timedelta(0) <= captured_at - as_of <= STAKING_MAX_AGE:
+            rates[mint] = {"apy_30_38d_pct": apy, "source_as_of": as_of.astimezone(timezone.utc).isoformat()}
+    return rates
+
+
+def fetch_staking():
+    """One optional GET. A failure leaves the rates unavailable and never stops the pool capture."""
+    result = {"source": "BTB Finance", "query_url": STAKING_URL,
+              "captured_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+              "response_sha256": None, "rates": {}}
+    try:
+        headers = {"Accept": "application/json", "User-Agent": "Solana-LST-Pool-Lens/1.0"}
+        with urlopen(Request(STAKING_URL, headers=headers), timeout=20) as response:
+            raw = response.read(STAKING_RESPONSE_LIMIT + 1)
+        if len(raw) > STAKING_RESPONSE_LIMIT:
+            raise ValueError("Staking API response exceeds the expected size.")
+        captured_at = datetime.now(timezone.utc)
+        result["captured_utc"] = captured_at.isoformat(timespec="seconds")
+        result["rates"] = parse_staking(json.loads(raw), captured_at)
+        result["response_sha256"] = hashlib.sha256(raw).hexdigest()
+    except (OSError, HTTPException, ValueError) as error:
+        print(f"Staking rates unavailable: {error}")
+    return result
+
+
 def fetch_snapshot(provider):
     base, header, env = PROVIDERS[provider]
     headers = {"Accept": "application/json", "User-Agent": "Solana-LST-Pool-Lens/1.0"}
@@ -92,20 +144,28 @@ def fetch_snapshot(provider):
         })
     if sum(len(token["pools"]) for token in tokens) < 2:
         raise ValueError("Insufficient exact-mint WSOL pools for a new snapshot.")
-    return {"schema": 1, "provider": provider, "tokens": tokens}
+    return {"schema": 1, "provider": provider, "tokens": tokens, "staking": fetch_staking()}
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--refresh", choices=PROVIDERS, help="Make a bounded public or keyed API capture.")
+    refresh = parser.add_mutually_exclusive_group()
+    refresh.add_argument("--refresh", choices=PROVIDERS, help="Make a bounded public or keyed API capture.")
+    refresh.add_argument("--refresh-staking", action="store_true", help="Refresh BTB rates in the saved pool capture.")
     args = parser.parse_args()
     if args.refresh:
         snapshot = fetch_snapshot(args.refresh)
-        SNAPSHOT.write_text(json.dumps(snapshot, indent=2, allow_nan=False) + "\n", encoding="utf-8")
     else:
         snapshot = json.loads(SNAPSHOT.read_text(encoding="utf-8"))
     if snapshot["schema"] != 1:
         raise ValueError("Unknown snapshot schema.")
+    if args.refresh_staking:
+        staking = fetch_staking()
+        if staking["response_sha256"] is None:
+            raise SystemExit("Unable to refresh staking rates. Existing capture kept.")
+        snapshot["staking"] = staking
+    if args.refresh or args.refresh_staking:
+        SNAPSHOT.write_text(json.dumps(snapshot, indent=2, allow_nan=False) + "\n", encoding="utf-8")
     # Escape HTML end tags even if an upstream API supplies a malicious dex label.
     embedded = json.dumps(snapshot, allow_nan=False, separators=(",", ":")).replace("<", "\\u003c")
     page = (ROOT / "template.html").read_text(encoding="utf-8").replace("{{SNAPSHOT}}", embedded)

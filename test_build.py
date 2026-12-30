@@ -1,7 +1,9 @@
 """Offline checks for the reference capture and exact pool identity/orientation."""
 
+from datetime import datetime, timezone
 import json
 import unittest
+from unittest import mock
 
 import build
 
@@ -37,6 +39,44 @@ class PoolLensTests(unittest.TestCase):
         self.assertAlmostEqual((high - low) / ((high + low) / 2) * 10000, 688.7, places=1)
         self.assertEqual(sum(pool["reserve_usd"] >= 100000 for pool in visible), 1)
         self.assertEqual(visible[-1]["trades_24h"], 0)
+
+    def test_staking_rates_match_by_mint_and_missing_rates_stay_unavailable(self):
+        jup, inf = build.TOKENS["JupSOL"], build.TOKENS["INF"]
+        now = datetime(2026, 12, 29, 5, tzinfo=timezone.utc)
+        source_time = "2026-12-29T04:48:55Z"
+        rates = build.parse_staking({"count": 3, "staking": [
+            {"chain": "Solana", "mint": jup, "avg30dApyPct": 5.06, "asOf": source_time},
+            {"chain": "Solana", "mint": inf, "avg30dApyPct": None, "asOf": source_time},
+            {"chain": "Solana", "token": "mSOL", "avg30dApyPct": 4.95, "asOf": source_time},
+        ]}, now)
+        self.assertEqual(rates, {jup: {"apy_30_38d_pct": 5.06, "source_as_of": "2026-12-29T04:48:55+00:00"}})
+        with self.assertRaises(ValueError):
+            build.parse_staking({"error": "down"}, now)
+        with self.assertRaises(ValueError):
+            build.parse_staking({"count": 1, "staking": []}, now)
+
+    def test_staking_rejects_duplicate_mints_wrong_chain_and_bad_timestamps(self):
+        now = datetime(2026, 12, 29, 5, tzinfo=timezone.utc)
+        jup = build.TOKENS["JupSOL"]
+        row = {"chain": "Solana", "mint": jup, "avg30dApyPct": -0.45, "asOf": "2026-12-29T04:48:55Z"}
+        self.assertEqual(build.parse_staking({"count": 1, "staking": [row]}, now)[jup]["apy_30_38d_pct"], -0.45)
+        variants = [
+            [row, row],
+            [{**row, "chain": "Ethereum"}],
+            [{**row, "asOf": "2026-12-29T02:59:59Z"}],
+            [{**row, "asOf": "2026-12-29T05:00:01Z"}],
+            [{**row, "asOf": "2026-12-29T04:48:55"}],
+            [{**row, "avg30dApyPct": True}],
+        ]
+        for rows in variants:
+            with self.subTest(rows=rows):
+                self.assertEqual(build.parse_staking({"count": len(rows), "staking": rows}, now), {})
+
+    def test_failed_staking_request_does_not_stop_the_capture(self):
+        with mock.patch.object(build, "urlopen", side_effect=OSError("offline")), mock.patch("builtins.print"):
+            staking = build.fetch_staking()
+        self.assertEqual(staking["rates"], {})
+        self.assertIsNone(staking["response_sha256"])
 
 
 if __name__ == "__main__":
